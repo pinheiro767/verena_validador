@@ -57,3 +57,11 @@ Nenhuma estatística deve ser usada apenas porque está disponível:
 - Fleiss Kappa: múltiplos avaliadores categóricos.
 - Krippendorff Alpha nominal: múltiplos avaliadores, inclusive com ausências.
 - Alpha de Cronbach: consistência interna de itens de uma mesma dimensão.
+
+
+## Versão 3
+- Layout profissional em dashboard escuro.
+- Ícones PWA 192x192, 512x512 e Apple Touch Icon.
+- Botão de instalação persistente com orientação manual quando o navegador não dispara o evento nativo.
+- Gráficos automáticos: aprovação, concordância, desempenho por categoria, distribuição de resultados, tempos de resposta e coeficientes de concordância.
+- Tela explicativa dizendo para que serve cada estatística.
