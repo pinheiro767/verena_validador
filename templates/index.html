@@ -1,0 +1,132 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#12354a">
+  <title>VERENA — Validador Científico</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>VERENA — Validador Científico</h1>
+    <p>Validação prévia técnica, científica, de segurança e acessibilidade — sem participação de idosos nesta etapa.</p>
+  </div>
+  <button id="installBtn" hidden>Instalar PWA</button>
+</header>
+
+<nav class="tabs" aria-label="Seções">
+  <button data-tab="painel" class="active">Painel</button>
+  <button data-tab="testes">Testes</button>
+  <button data-tab="avaliacao">Avaliadores</button>
+  <button data-tab="estatistica">Estatística</button>
+  <button data-tab="roteiro">Roteiro científico</button>
+  <button data-tab="relatorio">Relatório</button>
+</nav>
+
+<main>
+<section id="painel" class="tab active">
+  <div class="grid">
+    <article class="card">
+      <h2>Identificação</h2>
+      <label>Projeto<input id="project" value="Validação prévia da Verena"></label>
+      <label>Versão<input id="version" placeholder="ex.: 1.0.0"></label>
+      <label>Responsável<input id="tester"></label>
+      <label>Data<input id="date" type="date"></label>
+      <button onclick="saveMeta()">Salvar identificação</button>
+    </article>
+    <article class="card">
+      <h2>Princípio de integridade</h2>
+      <p>O aplicativo só calcula e relata dados efetivamente inseridos. Campos ausentes aparecem como “não informado”. Exemplos nunca são tratados como resultados.</p>
+      <div class="status" id="summary"></div>
+    </article>
+  </div>
+</section>
+
+<section id="testes" class="tab">
+  <article class="card">
+    <h2>Registrar teste</h2>
+    <div class="formgrid">
+      <label>Categoria
+        <select id="category">
+          <option>Funcional</option><option>Compatibilidade</option><option>Desempenho</option>
+          <option>Conteúdo científico</option><option>Segurança</option><option>Alucinação/robustez</option>
+          <option>Linguagem 60+</option><option>Acessibilidade</option>
+        </select>
+      </label>
+      <label>Resultado
+        <select id="result"><option>Aprovado</option><option>Parcial</option><option>Falhou</option><option>Não aplicável</option></select>
+      </label>
+      <label class="wide">Pergunta ou tarefa<textarea id="prompt"></textarea></label>
+      <label>Tempo de resposta (s)<input id="time" type="number" step="0.01"></label>
+      <label>Dispositivo/navegador<input id="device" placeholder="Galaxy Tab / Chrome"></label>
+      <label class="wide">Resposta obtida / evidência<textarea id="answer"></textarea></label>
+      <label class="wide">Observações<textarea id="notes"></textarea></label>
+    </div>
+    <button onclick="addRecord()">Adicionar teste</button>
+    <button class="secondary" onclick="seedChecklist()">Inserir checklist-base</button>
+  </article>
+  <article class="card">
+    <h2>Tabela de testes</h2>
+    <div class="tablewrap"><table id="recordsTable"><thead><tr><th>ID</th><th>Categoria</th><th>Tarefa</th><th>Resultado</th><th>Tempo</th><th>Dispositivo</th><th>Ação</th></tr></thead><tbody></tbody></table></div>
+  </article>
+</section>
+
+<section id="avaliacao" class="tab">
+  <article class="card">
+    <h2>Avaliação por dois especialistas</h2>
+    <p>Use a mesma escala ordinal para os dois avaliadores (ex.: 0, 1, 2). Isso permite concordância, Kappa de Cohen e Kappa ponderado.</p>
+    <div class="formgrid">
+      <label>ID do item<input id="itemId"></label>
+      <label>Avaliador A<input id="raterA" type="number" step="1"></label>
+      <label>Avaliador B<input id="raterB" type="number" step="1"></label>
+      <label>Escore global opcional<input id="score" type="number" step="0.01"></label>
+    </div>
+    <button onclick="addRating()">Adicionar avaliação</button>
+    <div class="tablewrap"><table id="ratingsTable"><thead><tr><th>Item</th><th>A</th><th>B</th><th>Escore</th><th>Ação</th></tr></thead><tbody></tbody></table></div>
+  </article>
+  <article class="card">
+    <h2>Consistência interna (Alpha de Cronbach)</h2>
+    <p>Cole uma matriz: uma linha por unidade avaliada e colunas separadas por ponto e vírgula. Ex.: <code>2;2;1;2</code></p>
+    <textarea id="matrix" rows="7" placeholder="2;2;1;2&#10;2;1;1;2&#10;1;2;1;1"></textarea>
+  </article>
+</section>
+
+<section id="estatistica" class="tab">
+  <article class="card">
+    <h2>Análises</h2>
+    <button onclick="calculateStats()">Calcular estatísticas</button>
+    <div id="statsBox" class="statsgrid"></div>
+    <p class="note">Interpretação deve considerar desenho do estudo, escala e número de avaliadores. Kappa não deve ser interpretado isoladamente; o aplicativo também mostra concordância percentual.</p>
+  </article>
+</section>
+
+<section id="roteiro" class="tab">
+  <article class="card">
+    <h2>Roteiro científico sem preenchimento inventado</h2>
+    <label>Objetivo específico<textarea id="objective" placeholder="Ex.: avaliar funcionalidade, robustez, segurança e adequação preliminar da Verena antes de estudo com público-alvo."></textarea></label>
+    <label>Número planejado de perguntas/testes<input id="plannedN" type="number"></label>
+    <label>Fontes/referenciais definidos pela equipe<textarea id="references" placeholder="Insira apenas referências realmente verificadas pela equipe."></textarea></label>
+    <button onclick="buildScript()">Gerar roteiro</button>
+    <div id="scriptBox"></div>
+  </article>
+</section>
+
+<section id="relatorio" class="tab">
+  <article class="card">
+    <h2>Exportação</h2>
+    <p>Exporte os dados brutos antes da análise e guarde versões datadas.</p>
+    <button onclick="exportCSV()">Baixar CSV</button>
+    <button onclick="exportJSON()">Baixar JSON</button>
+    <button onclick="generatePDF()">Gerar PDF científico</button>
+    <button class="danger" onclick="clearAll()">Apagar dados locais</button>
+  </article>
+</section>
+</main>
+
+<footer>Dados salvos localmente no navegador. O PDF é gerado pelo backend Flask.</footer>
+<script src="/static/app.js"></script>
+</body></html>
