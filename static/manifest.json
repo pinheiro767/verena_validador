@@ -1,9 +1,9 @@
 {
-  "name": "VERENA — Validador Científico",
-  "short_name": "VERENA Validador",
+  "name": "VERENA PRO — Validação Científica",
+  "short_name": "VERENA PRO",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eef3f7",
-  "theme_color": "#12354a",
-  "description": "PWA para validação prévia técnica e científica da Verena."
+  "background_color": "#edf3f6",
+  "theme_color": "#17394b",
+  "description": "PWA para validação científica prévia da Verena."
 }
