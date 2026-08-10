@@ -1,65 +1,59 @@
 
-# VERENA — Validador Científico PWA
+# VERENA PRO — Validador Científico PWA
 
-Aplicativo para **validação prévia** da Verena antes de eventual teste com pessoas idosas.
+Versão fortalecida para a fase de **validação prévia sem idosos**.
 
-## O que já faz
-- PWA responsivo (celular, tablet e computador)
-- Registro estruturado de testes
-- Checklist-base: funcional, compatibilidade, desempenho, conteúdo, segurança, alucinação/robustez, linguagem 60+ e acessibilidade
-- Banco local no navegador (localStorage)
-- Avaliação pareada por dois especialistas
-- Concordância percentual
-- Kappa de Cohen
-- Kappa ponderado quadrático para escala ordinal
-- Média e desvio-padrão amostral de escores
-- Alpha de Cronbach para matriz adequada
-- Exportação CSV e JSON
-- PDF científico gerado pelo Flask/ReportLab
-- Roteiro científico determinístico: não inventa resultados ausentes
-- Estrutura pronta para Render
+## Novidades principais
+- Banco de perguntas sugeridas por domínio.
+- Campo para criar perguntas próprias.
+- Registro da origem: sugerida, própria ou importada.
+- Registro de resposta/evidência, tempo, dispositivo e sessão.
+- Importação e exportação CSV.
+- Exportação JSON integral do projeto.
+- PDF científico determinístico.
+- Gráficos automáticos.
+- Trilha de auditoria.
+- Kappa de Cohen.
+- Kappa ponderado quadrático.
+- IC95% bootstrap para Kappa.
+- Concordância percentual + IC95% de Wilson.
+- Fleiss Kappa para múltiplos avaliadores.
+- Krippendorff Alpha nominal.
+- Alpha de Cronbach.
+- Média, mediana e DP do tempo de resposta.
+- Proporção de testes aprovados + IC95% de Wilson.
+- Roteiro científico sem geração inventiva.
 
-## Por que “não alucina” no relatório
-O módulo de relatório **não usa IA generativa para criar resultados**. Ele apenas transforma em texto os campos e números realmente registrados. Se um campo estiver vazio, permanece “não informado”.
+## Regra anti-alucinação
+O relatório NÃO usa um modelo generativo para completar achados. Ele reproduz apenas:
+1. dados registrados;
+2. estatísticas calculadas;
+3. roteiro baseado em campos preenchidos;
+4. achados interpretativos escritos pela própria equipe.
 
-Isso não impede que a própria Verena, caso use um modelo generativo externo, produza respostas incorretas. Por isso o app inclui testes específicos de premissas falsas, termos fictícios, segurança e consistência.
+A própria Verena, caso use um modelo generativo, ainda precisa ser testada contra respostas falsas, termos fictícios, premissas erradas e solicitações de risco.
 
-## Estatística
-Use cada medida conforme o desenho:
-- Concordância percentual: complemento obrigatório da interpretação de concordância.
-- Kappa de Cohen: dois avaliadores, categorias.
-- Kappa ponderado: dois avaliadores, categorias ordinais.
-- Alpha de Cronbach: consistência interna de itens que pretendem medir a mesma dimensão; não é estatística de concordância entre avaliadores.
-- Média/DP: para escores em que essas medidas façam sentido.
-
-Para mais de dois avaliadores, recomenda-se acrescentar Fleiss Kappa ou Krippendorff Alpha em versão futura, conforme escala e desenho.
-
-## Executar localmente
+## Executar
 ```bash
 python -m venv .venv
-# Windows:
+# Windows
 .venv\Scripts\activate
-# Linux/macOS:
+# Linux/macOS
 # source .venv/bin/activate
-
 pip install -r requirements.txt
 python app.py
 ```
-Abra: http://127.0.0.1:5000
+Abrir `http://127.0.0.1:5000`.
 
-## Publicar no Render
-1. Suba a pasta para um repositório Git.
-2. Crie um Web Service no Render.
-3. Build: `pip install -r requirements.txt`
-4. Start: `gunicorn app:app`
-5. Ou use `render.yaml`.
+## Render
+O arquivo `render.yaml` já está incluído. Também é possível configurar:
+- Build: `pip install -r requirements.txt`
+- Start: `gunicorn app:app`
 
-## Próximos aprimoramentos recomendados
-- Fleiss Kappa (>2 avaliadores)
-- Krippendorff Alpha
-- IC 95% por bootstrap
-- gráficos de distribuição e concordância
-- importação de CSV
-- auditoria de versão/prompt/modelo da Verena
-- hash dos registros e trilha de auditoria
-- autenticação para equipes
+## Observação metodológica
+Nenhuma estatística deve ser usada apenas porque está disponível:
+- Kappa de Cohen: 2 avaliadores categóricos.
+- Kappa ponderado: 2 avaliadores e categorias ordinais.
+- Fleiss Kappa: múltiplos avaliadores categóricos.
+- Krippendorff Alpha nominal: múltiplos avaliadores, inclusive com ausências.
+- Alpha de Cronbach: consistência interna de itens de uma mesma dimensão.

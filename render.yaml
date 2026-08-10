@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: verena-validador
+    name: verena-pro
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
