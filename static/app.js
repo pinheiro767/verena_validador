@@ -12,7 +12,7 @@ function persist(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function fmt(x,percent=false){if(x===null||x===undefined||Number.isNaN(x))return "—"; return percent?(100*x).toFixed(1)+"%":(typeof x==="number"?x.toFixed(4):x)}
 function parseMatrix(id){return val(id).split(/\n+/).map(r=>r.trim()).filter(Boolean).map(r=>r.split(";").map(x=>x.trim()).filter(Boolean))}
 
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button,.tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");el(b.dataset.tab).classList.add("active");if(b.dataset.tab==="graficos")renderCharts()});
+document.querySelectorAll(".sideNav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".sideNav button,.tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");el(b.dataset.tab).classList.add("active");if(b.dataset.tab==="graficos")renderCharts()});
 
 function initOptions(){
  el("bankFilter").innerHTML='<option value="">Todas</option>'+categories.map(c=>`<option>${esc(c)}</option>`).join("");
@@ -71,14 +71,66 @@ function renderBank(){
  el("questionBank").innerHTML=qs.map((q,i)=>`<article class="qcard"><span class="tag">${esc(q.category)}</span><h3>${esc(q.title)}</h3><p>${esc(q.prompt)}</p><button onclick='selectQuestion(${JSON.stringify(q).replaceAll("'","&#39;")},"Sugerida")'>Usar esta pergunta</button></article>`).join("");
  el("customBank").innerHTML=state.customQuestions.length?state.customQuestions.map(q=>`<article class="qcard"><span class="tag">${esc(q.category)}</span><h3>${esc(q.title)}</h3><p>${esc(q.prompt)}</p><div class="buttonrow"><button onclick='selectQuestion(${JSON.stringify(q).replaceAll("'","&#39;")},"Própria")'>Usar</button><button class="danger" onclick="deleteCustom('${q.id}')">Excluir</button></div></article>`).join(""):"<p>Nenhuma pergunta personalizada criada.</p>";
 }
+
 function renderCharts(){
  const byCat={}; categories.concat(state.customQuestions.map(q=>q.category)).forEach(c=>byCat[c]=0); state.records.forEach(r=>byCat[r.category]=(byCat[r.category]||0)+1);
  drawBars("categoryChart",byCat);
  const byRes={Aprovado:0,Parcial:0,Falhou:0,"Não aplicável":0};state.records.forEach(r=>byRes[r.result]=(byRes[r.result]||0)+1);drawBars("resultChart",byRes);
- const c=el("timeCanvas"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);const vals=state.records.filter(r=>r.time!==null).map(r=>r.time);ctx.font="18px system-ui";ctx.fillText("Tempo de resposta por execução",20,28);
- if(!vals.length){ctx.fillText("Sem tempos registrados.",20,65);return}
- const max=Math.max(...vals,1), w=c.width-80,h=c.height-80;ctx.strokeRect(50,45,w,h);
- vals.forEach((v,i)=>{const x=55+i*(w/Math.max(vals.length,1));const y=45+h-(v/max)*h;ctx.fillRect(x,y,Math.max(3,w/Math.max(vals.length*2,1)),45+h-y)});
+ drawTimeChart();
+ drawApprovalChart();
+ drawAgreementChart();
+ drawKappaChart();
+}
+function chartBase(canvas,title){
+ const c=el(canvas),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
+ ctx.fillStyle="#091c29";ctx.fillRect(0,0,c.width,c.height);
+ ctx.fillStyle="#dff6fb";ctx.font="700 22px system-ui";ctx.fillText(title,24,32);
+ ctx.strokeStyle="#23495b";ctx.lineWidth=1;return [c,ctx];
+}
+function drawApprovalChart(){
+ const [c,ctx]=chartBase("approvalCanvas","Aprovação dos testes");
+ const counts={Aprovado:0,Parcial:0,Falhou:0};state.records.forEach(r=>{if(r.result in counts)counts[r.result]++});
+ const total=Object.values(counts).reduce((a,b)=>a+b,0);
+ if(!total){ctx.fillStyle="#9fb4c0";ctx.fillText("Sem dados suficientes.",24,75);return}
+ const cx=220,cy=225,r=125,inner=74;let start=-Math.PI/2;
+ const cols=["#2dd4bf","#f4b942","#f05c67"];Object.entries(counts).forEach(([k,v],i)=>{const ang=2*Math.PI*v/total;ctx.beginPath();ctx.arc(cx,cy,r,start,start+ang);ctx.arc(cx,cy,inner,start+ang,start,true);ctx.closePath();ctx.fillStyle=cols[i];ctx.fill();start+=ang});
+ const pct=counts.Aprovado/total*100;ctx.fillStyle="#fff";ctx.font="800 38px system-ui";ctx.fillText(pct.toFixed(1)+"%",155,225);ctx.font="16px system-ui";ctx.fillStyle="#9fb4c0";ctx.fillText("aprovados",173,252);
+ let y=110;Object.entries(counts).forEach(([k,v],i)=>{ctx.fillStyle=cols[i];ctx.fillRect(410,y-12,16,16);ctx.fillStyle="#dff6fb";ctx.font="16px system-ui";ctx.fillText(`${k}: ${v}`,438,y);y+=38});
+}
+function drawAgreementChart(){
+ const [c,ctx]=chartBase("agreementCanvas","Concordância entre avaliadores");
+ const vals=[
+  ["Concordância",state.stats.concordancia_percentual],
+  ["Kappa Cohen",state.stats.kappa_cohen],
+  ["Kappa ponderado",state.stats.kappa_ponderado_quadratico],
+  ["Fleiss Kappa",state.stats.fleiss_kappa],
+  ["Krippendorff α",state.stats.krippendorff_alpha_nominal]
+ ].filter(x=>x[1]!==null&&x[1]!==undefined);
+ if(!vals.length){ctx.fillStyle="#9fb4c0";ctx.fillText("Calcule as estatísticas para gerar este gráfico.",24,75);return}
+ const left=190,top=70,w=450,barH=38,gap=18;
+ vals.forEach(([name,v],i)=>{const y=top+i*(barH+gap);ctx.fillStyle="#173546";ctx.fillRect(left,y,w,barH);ctx.fillStyle="#2dd4bf";ctx.fillRect(left,y,w*Math.max(0,Math.min(1,v)),barH);ctx.fillStyle="#dff6fb";ctx.font="15px system-ui";ctx.fillText(name,24,y+25);ctx.fillText((v*100).toFixed(1)+"%",left+w+12,y+25)});
+}
+function drawTimeChart(){
+ const [c,ctx]=chartBase("timeCanvas","Tempo de resposta por execução");
+ const vals=state.records.filter(r=>r.time!==null).map(r=>r.time);
+ if(!vals.length){ctx.fillStyle="#9fb4c0";ctx.fillText("Sem tempos registrados.",24,75);return}
+ const left=55,top=60,w=c.width-95,h=c.height-100,max=Math.max(...vals,1);
+ ctx.strokeStyle="#365468";ctx.strokeRect(left,top,w,h);ctx.strokeStyle="#32c6d8";ctx.lineWidth=3;ctx.beginPath();
+ vals.forEach((v,i)=>{const x=left+(i/(Math.max(vals.length-1,1)))*w;const y=top+h-(v/max)*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ ctx.stroke();ctx.fillStyle="#dff6fb";ctx.font="14px system-ui";ctx.fillText(`n=${vals.length} | média=${(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2)} s`,left,top+h+28);
+}
+function drawKappaChart(){
+ const [c,ctx]=chartBase("kappaCanvas","Resumo dos coeficientes de concordância");
+ const vals=[
+ ["Kappa Cohen",state.stats.kappa_cohen],
+ ["Kappa ponderado",state.stats.kappa_ponderado_quadratico],
+ ["Fleiss Kappa",state.stats.fleiss_kappa],
+ ["Krippendorff Alpha",state.stats.krippendorff_alpha_nominal],
+ ["Alpha de Cronbach",state.stats.alpha_cronbach]
+ ].filter(x=>x[1]!==null&&x[1]!==undefined);
+ if(!vals.length){ctx.fillStyle="#9fb4c0";ctx.fillText("Sem coeficientes calculados.",24,75);return}
+ const left=80,baseY=350,barW=110,gap=70,maxH=240;ctx.strokeStyle="#365468";ctx.beginPath();ctx.moveTo(55,baseY);ctx.lineTo(c.width-40,baseY);ctx.stroke();
+ vals.forEach(([name,v],i)=>{const x=left+i*(barW+gap);const vv=Math.max(-1,Math.min(1,v));const h=Math.abs(vv)*maxH;ctx.fillStyle=vv>=0?"#2dd4bf":"#f05c67";ctx.fillRect(x,baseY-h,barW,h);ctx.fillStyle="#dff6fb";ctx.font="14px system-ui";ctx.fillText(v.toFixed(2),x+32,baseY-h-10);ctx.save();ctx.translate(x+barW/2,baseY+22);ctx.rotate(-0.35);ctx.fillStyle="#9fb4c0";ctx.fillText(name,-45,0);ctx.restore()});
 }
 function drawBars(id,obj){const max=Math.max(...Object.values(obj),1);el(id).innerHTML=Object.entries(obj).map(([k,v])=>`<div class="barrow"><span>${esc(k)}</span><div class="bartrack"><div class="barfill" style="width:${100*v/max}%"></div></div><b>${v}</b></div>`).join("")}
 function exportCSV(){
@@ -104,6 +156,14 @@ el("csvImport").addEventListener("change",async e=>{
  audit("CSV importado",`${added} registros`);persist();e.target.value=""
 });
 function renderAll(){
+
+ const totalQuestions=QUESTION_BANK.length+state.customQuestions.length;
+ el("kpiQuestions").textContent=totalQuestions;
+ el("kpiTests").textContent=state.records.length;
+ el("kpiRaters").textContent=state.pairRatings.length;
+ const approved=state.records.filter(r=>r.result==="Aprovado").length;
+ const tested=state.records.filter(r=>["Aprovado","Parcial","Falhou"].includes(r.result)).length;
+ el("kpiApproval").textContent=tested?((approved/tested)*100).toFixed(1)+"%":"—";
  const m=state.meta||{};["project","version","model","tester","date"].forEach(id=>{if(m[id]!==undefined&&document.activeElement!==el(id))el(id).value=m[id]||""});
  el("summary").textContent=`${state.records.length} testes • ${state.pairRatings.length} pares de avaliação • ${state.customQuestions.length} perguntas próprias`;
  renderBank();
@@ -116,5 +176,10 @@ function renderAll(){
  el("auditTable").querySelector("tbody").innerHTML=state.audit.map(a=>`<tr><td>${esc(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join("");
 }
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/static/sw.js");
-let deferredPrompt;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;el("installBtn").hidden=false});el("installBtn").onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;el("installBtn").hidden=true}};
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;el("installBtn").style.display="inline-flex"});
+el("installBtn").onclick=async()=>{
+ if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}
+ else{alert("Se o botão nativo de instalação não aparecer, abra o menu do navegador e escolha “Instalar app” ou “Adicionar à tela inicial”. No iPhone/iPad, use Compartilhar → Adicionar à Tela de Início.");}
+};
 initOptions();if(!state.meta.date)state.meta.date=new Date().toISOString().slice(0,10);renderAll();
